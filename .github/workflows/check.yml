@@ -1,0 +1,38 @@
+name: 청년주택 공고 확인
+
+on:
+  schedule:
+    - cron: "30 23 * * *"  # 매일 오전 8시 30분 (서울)
+    - cron: "0 4 * * *"    # 매일 오후 1시 (서울)
+    - cron: "0 10 * * *"   # 매일 오후 7시 (서울)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pypdf==5.1.0
+      - run: python check.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          KEYWORDS: ${{ secrets.KEYWORDS }}
+          AREA_WORDS: ${{ secrets.AREA_WORDS }}
+      - name: 본 공고 기록 저장
+        if: always()
+        run: |
+          git config user.name "housing-alert"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add seen.json
+          git diff --cached --quiet || (git commit -m "본 공고 기록 갱신" && git push)
