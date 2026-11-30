@@ -36,4 +36,4 @@ jobs:
           git config user.name "housing-alert"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add seen.json
-          git diff --cached --quiet || (git commit -m "본 공고 기록 갱신" && git push)
+          git diff --cached --quiet || (git commit -m "본 공고 기록 갱신" && git pull --rebase -q && git push)
