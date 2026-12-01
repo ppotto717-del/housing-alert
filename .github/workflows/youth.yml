@@ -1,0 +1,36 @@
+name: 청년정책 주간 알림
+
+on:
+  schedule:
+    - cron: "45 23 * * 0"  # 매주 월요일 오전 8시 45분 (서울)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: youth
+  cancel-in-progress: false
+
+jobs:
+  youth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python youth.py
+        env:
+          YOUTH_API_KEY: ${{ secrets.YOUTH_API_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ZIP_CODE: ${{ secrets.ZIP_CODE }}
+          BIRTH_YEAR: ${{ secrets.BIRTH_YEAR }}
+      - name: 본 정책 기록 저장
+        if: always()
+        run: |
+          git config user.name "housing-alert"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add youth_seen.json
+          git diff --cached --quiet || (git commit -m "본 정책 기록 갱신" && git pull --rebase -q && git push)
